@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+.pytest_cache/
+logs/
+tools/
+# patient recordings are never committed
+data/
+# trained weights and raw predictions, recreated by run_loso.py
+*.pt
+*.npz
