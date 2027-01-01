@@ -1,4 +1,4 @@
-"""Draw results/figures/early_warning.png from the saved result files."""
+"""Draw early_warning.png and new_patients.png from the saved result files."""
 import json
 import os
 
@@ -41,3 +41,25 @@ out = os.path.join(ROOT, "results", "figures", "early_warning.png")
 os.makedirs(os.path.dirname(out), exist_ok=True)
 fig.savefig(out, facecolor="white")
 print(out)
+
+# 100 new patients: freezes detected at three false-alarm budgets
+with open(os.path.join(ROOT, "results", "many_patients_v5.json")) as f:
+    many = json.load(f)["everyone"]
+pct = lambda m, b: 100 * sum(many[m][b]["detected"].values()) / len(many[m][b]["detected"])  # noqa: E731
+fig, ax = plt.subplots(figsize=(8, 3.1), dpi=160)
+for y, b in enumerate(["2", "5", "10"]):
+    lo, hi = pct("freeze_index", b), pct("tcn", b)
+    ax.plot([lo, hi], [y, y], color="#d0d0d0", lw=2, zorder=1)
+    for v, col, lab, dx, ha in ((lo, ORANGE, "Freeze Index (standard method)", -2, "right"), (hi, BLUE, "TCN", 2, "left")):
+        ax.scatter([v], [y], s=80, color=col, edgecolor="white", lw=1.5, zorder=3, label=lab if y == 0 else None)
+        ax.text(v + dx, y, f"{v:.0f}%", ha=ha, va="center", color=INK, fontsize=10)
+ax.set_yticks(range(3), ["2 false alarms", "5 false alarms", "10 false alarms"], color=INK); ax.set_ylim(-.5, 2.5)
+ax.set_xlim(0, 75); ax.set_xticks(range(0, 76, 25), [f"{t}%" for t in range(0, 76, 25)], color=MUTED)
+ax.grid(axis="x", color="#ececec", lw=0.8); ax.set_axisbelow(True); ax.tick_params(length=0)
+for s in ax.spines.values():
+    s.set_visible(False)
+fig.suptitle("Freezes detected in new patients", x=0.02, ha="left", fontsize=12, color=INK, fontweight="bold")
+ax.set_title("79 patients with freezes. False alarms allowed per 10 minutes of walking", loc="left", x=-0.19, fontsize=9.5, color=MUTED, pad=24)
+ax.legend(loc="lower left", bbox_to_anchor=(-0.19, 1.0), ncol=2, frameon=False, fontsize=9, handletextpad=0.2, borderaxespad=0)
+fig.tight_layout()
+fig.savefig(os.path.join(os.path.dirname(out), "new_patients.png"), facecolor="white")
